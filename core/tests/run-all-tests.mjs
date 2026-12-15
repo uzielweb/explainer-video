@@ -18,11 +18,12 @@ import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
 import vm from "node:vm";
-import { spawn, execFileSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { clamp, lerp, spring, createRng, noise2D, Easing } from "../runtime/motion.js";
 import { launchHeadlessBrowser } from "../render/browser.mjs";
 import { runReadcheck } from "../render/readcheck.mjs";
+import { execPython } from "../render/python.mjs";
 import { loadAllStyles } from "../scripts/build-catalog.mjs";
 import { LOCALES, SITE_PACKS, README_PACKS } from "../scripts/i18n-packs.mjs";
 
@@ -186,15 +187,14 @@ async function testAudioPipeline() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "explainer-audio-test-"));
   try {
     const sfxWav = path.join(tmp, "stamp.wav");
-    execFileSync("python3", [path.join(REPO_ROOT, "core/audio/synth_audio.py"), "--sfx", "stamp", "--out", sfxWav], {
+    execPython([path.join(REPO_ROOT, "core/audio/synth_audio.py"), "--sfx", "stamp", "--out", sfxWav], {
       stdio: "pipe",
     });
     assert.ok(fs.statSync(sfxWav).size > 4000);
 
     const voWav = path.join(tmp, "vo.wav");
     const srtPath = path.join(tmp, "vo.srt");
-    execFileSync(
-      "python3",
+    execPython(
       [
         path.join(REPO_ROOT, "core/audio/tts_align.py"),
         "--offline",
@@ -210,8 +210,7 @@ async function testAudioPipeline() {
     assert.ok(fs.existsSync(srtPath) && fs.statSync(voWav).size > 4000);
 
     const mixWav = path.join(tmp, "mix.wav");
-    execFileSync(
-      "python3",
+    execPython(
       [
         path.join(REPO_ROOT, "core/audio/mix_master.py"),
         "--duration",

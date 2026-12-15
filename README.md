@@ -4,6 +4,12 @@
 
 # Explainer Video
 
+> **Fork [`uzielweb/explainer-video`](https://github.com/uzielweb/explainer-video)** (upstream: [`doorlessai/explainer-video`](https://github.com/doorlessai/explainer-video), MIT License)  
+> Adições deste fork:
+> - **Portabilidade Windows completa**: resolvedor automático de Python (`core/render/python.mjs` evitando o stub `python3` da Microsoft Store), entrypoints ESM compatíveis (`pathToFileURL`) e helper `skills/explainer-video/scripts/quick-render.ps1`.
+> - **Suporte nativo a `pt-BR`**: vozes neurais `pt-BR-AntonioNeural` / `pt-BR-FranciscaNeural` em `core/audio/tts_align.py` + fallback offline Windows (`System.Speech`) e `requirements.txt`.
+> - **Integração pronta para Google Antigravity, Gemini & GitHub Copilot**: `plugin.json` + `mcp_config.json` (Antigravity), [`GEMINI.md`](GEMINI.md) + [`.gemini/settings.json`](.gemini/settings.json) (Gemini CLI / Code Assist) e [`.github/copilot-instructions.md`](.github/copilot-instructions.md) + [`.vscode/mcp.json`](.vscode/mcp.json) + [`.github/prompts/create-explainer-video.prompt.md`](.github/prompts/create-explainer-video.prompt.md) (GitHub Copilot).
+
 **Recreate the visual styles of 100+ viral YouTube channels in pure code — $0 AI video cost.**
 
 <p align="center">

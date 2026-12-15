@@ -23,7 +23,7 @@ node "$EXPLAINER_ROOT/core/cli.mjs" <owner/repo-or-path> --style macbook-3d-show
 ### Step 1 · Pick Style & Aspect Ratio
 1. Resolve the repository root (`$EXPLAINER_ROOT`, containing `core/runtime/stage.js` and `styles/`).
 2. Read [`styles/INDEX.md`](../../styles/INDEX.md) (or call `open_explainer_studio` / `list_explainer_styles` in Google Antigravity to open the interactive **Explainer Studio** side pane).
-3. Use the requested style or match the topic to one of **132 templates across 8 categories**. Choose from **100+ YouTube 3D & animation styles** and **32 developer launch, CLI and Shorts templates**. Read `styles/<style-id>/STYLE.md` and inspect `styles/<style-id>/demo/index.html` as your visual quality bar.
+3. Use the requested style or match the topic to one of **132 templates across 8 categories**. Choose from **100+ YouTube 3D & animation styles** and **32 developer launch, CLI and Shorts templates**. Read `styles/<style-id>/STYLE.md` and `style.json` first; when inspecting `styles/<style-id>/demo/index.html`, read targeted line ranges rather than loading >1 MB demos wholesale into context.
 4. Confirm target aspect ratio:
    - **`16:9`** (`1920×1080`, default for YouTube explainers, product launches, lectures).
    - **`9:16`** (`1080×1920`, for YouTube Shorts, Reels, TikTok).
@@ -33,14 +33,25 @@ node "$EXPLAINER_ROOT/core/cli.mjs" <owner/repo-or-path> --style macbook-3d-show
 Read [references/retention-hooks.md](references/retention-hooks.md) and [references/director-playbook.md](references/director-playbook.md):
 - **0–3.5s Hook**: Start directly on a visual paradox, stark number, or counterintuitive contrast — never a generic "Welcome" slide.
 - **Beat Pacing**: Change visual focal state or camera framing every **3.5–5.0 seconds**.
-- **Voiceover Timing**: If generating TTS, run `core/audio/tts_align.py` *first* so exact `duration` and word-aligned `captions` cues drive your scene timestamps (`sceneWindow(t, start, end)`).
+- **Voiceover Timing**: If generating TTS, run `core/audio/tts_align.py` *first* so exact `duration` and word-aligned `captions` cues drive your scene timestamps (`sceneWindow(t, start, end)`). Supports `en`, `en-female`, `pt`, `pt-br`, `pt-female`, `zh`, and `zh-female`.
 
 ```bash
+# macOS / Linux (use `python` on Windows)
 python3 "$EXPLAINER_ROOT/core/audio/tts_align.py" \
   --script-file narration.txt \
   --lang en \
   --out-wav out/voice.wav \
   --out-json out/captions.json \
+  --out-srt out/captions.srt
+```
+
+```powershell
+# Windows PowerShell
+python "$env:EXPLAINER_ROOT\core\audio\tts_align.py" `
+  --script-file narration.txt `
+  --lang pt `
+  --out-wav out/voice.wav `
+  --out-json out/captions.json `
   --out-srt out/captions.srt
 ```
 
@@ -63,7 +74,7 @@ node "$EXPLAINER_ROOT/core/render/readcheck.mjs" <project-html-or-style> --aspec
 - If `passed: false` (any text clipped near frame edges or overlapping another label >32%, or blank/frozen frames), fix layout coordinates in `index.html` and re-run until `"passed": true`! (Bound auto-repair loops to at most 3 passes.)
 
 ### Step 5 · Mix `-14 LUFS` Audio & Render Final 1080p MP4
-Use the one-command film builder (or run `mix_master.py` + `render-video.mjs` directly, see [references/audio-tts-guide.md](references/audio-tts-guide.md)):
+Use the one-command film builder (or `scripts/quick-render.sh` / `scripts/quick-render.ps1`, or run `mix_master.py` + `render-video.mjs` directly, see [references/audio-tts-guide.md](references/audio-tts-guide.md)):
 
 ```bash
 node "$EXPLAINER_ROOT/core/build-film.mjs" <project-html-or-style> \

@@ -21,6 +21,10 @@ DEFAULT_VOICES = {
     "en-female": "en-US-AriaNeural",
     "zh": "zh-CN-YunxiNeural",
     "zh-female": "zh-CN-XiaoxiaoNeural",
+    "pt": "pt-BR-AntonioNeural",
+    "pt-br": "pt-BR-AntonioNeural",
+    "pt-female": "pt-BR-FranciscaNeural",
+    "pt-br-female": "pt-BR-FranciscaNeural",
 }
 
 
@@ -108,33 +112,73 @@ def probe_duration(media_path: str) -> float:
     return float(out)
 
 
+def _synthesize_silent_track(text: str, out_wav: str) -> float:
+    """Deterministic silent timing track paced at natural 155 WPM."""
+    word_count = max(4, len(text.split()))
+    dur = max(2.5, word_count / 2.6)
+    subprocess.run([
+        "ffmpeg", "-y", "-f", "lavfi", "-i", f"anullsrc=r=48000:cl=stereo:d={dur:.2f}", out_wav
+    ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return dur
+
+
 def fallback_offline_tts(text: str, out_wav: str, lang: str) -> tuple:
-    """Offline fallback using macOS `say` if available, else clean silence paced at natural WPM."""
+    """Offline fallback using macOS `say` or Windows System.Speech if available, else clean silence paced at natural WPM."""
     os.makedirs(os.path.dirname(os.path.abspath(out_wav)), exist_ok=True)
     clauses = [s.strip() for s in text.replace("。", ".").replace("！", "!").split(".") if s.strip()]
     if not clauses:
         clauses = [text.strip() or "Explainer video"]
 
-    if platform.system() == "darwin" and shutil.which("say"):
+    norm_lang = (lang or "en").lower()
+    dur = None
+
+    if platform.system() == "Darwin" and shutil.which("say"):
         with tempfile.NamedTemporaryFile(suffix=".aiff", delete=False) as tf:
             tmp_aiff = tf.name
         try:
-            voice_arg = ["-v", "Tingting"] if lang.startswith("zh") else ["-v", "Samantha"]
+            voice_arg = ["-v", "Tingting"] if norm_lang.startswith("zh") else ["-v", "Samantha"]
             subprocess.run(["say", *voice_arg, "-o", tmp_aiff, text], check=True)
             subprocess.run([
                 "ffmpeg", "-y", "-i", tmp_aiff, "-ar", "48000", "-ac", "2", out_wav
             ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             dur = probe_duration(out_wav)
+        except Exception:
+            dur = None
         finally:
             if os.path.exists(tmp_aiff):
                 os.unlink(tmp_aiff)
-    else:
-        # Pure deterministic silent timing track (155 WPM)
-        word_count = max(4, len(text.split()))
-        dur = max(2.5, word_count / 2.6)
-        subprocess.run([
-            "ffmpeg", "-y", "-f", "lavfi", "-i", f"anullsrc=r=48000:cl=stereo:d={dur:.2f}", out_wav
-        ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif platform.system() == "Windows" and shutil.which("powershell"):
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tf:
+            tmp_win_wav = tf.name
+        try:
+            ps_script = (
+                "Add-Type -AssemblyName System.Speech; "
+                "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+                "$s.SetOutputToWaveFile($env:EXPLAINER_TTS_OUT); "
+                "$s.Speak($env:EXPLAINER_TTS_TEXT); "
+                "$s.Dispose()"
+            )
+            env = {**os.environ, "EXPLAINER_TTS_TEXT": text, "EXPLAINER_TTS_OUT": tmp_win_wav}
+            subprocess.run(
+                ["powershell", "-NoProfile", "-Command", ps_script],
+                check=True,
+                env=env,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            if os.path.exists(tmp_win_wav) and os.path.getsize(tmp_win_wav) > 512:
+                subprocess.run([
+                    "ffmpeg", "-y", "-i", tmp_win_wav, "-ar", "48000", "-ac", "2", out_wav
+                ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                dur = probe_duration(out_wav)
+        except Exception:
+            dur = None
+        finally:
+            if os.path.exists(tmp_win_wav):
+                os.unlink(tmp_win_wav)
+
+    if dur is None:
+        dur = _synthesize_silent_track(text, out_wav)
 
     total_chars = sum(len(c) for c in clauses) or 1
     cursor = 0.08
@@ -152,7 +196,8 @@ def fallback_offline_tts(text: str, out_wav: str, lang: str) -> tuple:
 
 
 def generate_voiceover(text: str, out_wav: str, out_json: str = None, out_srt: str = None, lang: str = "en", voice: str = None, rate: str = "+0%", force_offline: bool = False) -> dict:
-    chosen_voice = voice or DEFAULT_VOICES.get(lang, DEFAULT_VOICES["en"])
+    norm_lang = (lang or "en").strip().lower()
+    chosen_voice = voice or DEFAULT_VOICES.get(norm_lang, DEFAULT_VOICES["en"])
     os.makedirs(os.path.dirname(os.path.abspath(out_wav)), exist_ok=True)
 
     engine_used = "edge-tts"
@@ -201,7 +246,7 @@ def main():
     p = argparse.ArgumentParser(description="Generate neural TTS voiceover + word-aligned captions")
     p.add_argument("--text", help="Narration script text")
     p.add_argument("--script-file", help="Path to text file containing narration")
-    p.add_argument("--lang", default="en", help="Language preset: en, en-female, zh, zh-female")
+    p.add_argument("--lang", default="en", help="Language preset: en, en-female, zh, zh-female, pt, pt-br, pt-female, pt-br-female")
     p.add_argument("--voice", default=None, help="Explicit edge-tts voice name")
     p.add_argument("--rate", default="+0%", help="Speech rate adjustment, e.g. +5%%")
     p.add_argument("--offline", action="store_true", help="Force local offline TTS fallback")

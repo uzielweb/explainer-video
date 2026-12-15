@@ -15,11 +15,11 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { renderExplainer } from "../render/render-video.mjs";
 import { launchHeadlessBrowser } from "../render/browser.mjs";
 import { encodePayloadBase64Url } from "../repo-ingest.mjs";
+import { execPython } from "../render/python.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "../..");
@@ -631,7 +631,7 @@ print("  ✓ 24.0s 16:9 'The Last Boring Explainer' Master Trailer built success
 `;
 
   fs.writeFileSync(pyScript, pyCode, "utf-8");
-  execFileSync("python3", [pyScript], { stdio: "inherit" });
+  execPython([pyScript], { stdio: "inherit" });
 }
 
 async function main() {

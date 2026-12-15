@@ -13,9 +13,9 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/doorlessai/explainer-video.git"
+    "url": "https://github.com/uzielweb/explainer-video.git"
   },
-  "homepage": "https://doorlessai.github.io/explainer-video/",
+  "homepage": "https://github.com/uzielweb/explainer-video",
   "keywords": [
     "explainer-video",
     "motion-graphics",

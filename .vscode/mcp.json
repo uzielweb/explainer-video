@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "explainer_video_studio": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${workspaceFolder}/core/mcp/server.mjs"]
+    }
+  }
+}
